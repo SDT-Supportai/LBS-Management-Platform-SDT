@@ -1437,13 +1437,20 @@ a.kpi-tile:hover { background: #fff; }
 .letter-paper .lp-body { flex: 1; padding: 0 15mm; }
 .letter-paper .lp-norow { display: flex; justify-content: space-between; margin-top: 4mm; color: #1a4d8f; }
 .letter-paper.cat-SM .lp-norow { color: #c0392b; }
-.letter-paper .lp-ltype { font-size: 12pt; color: #1a4d8f; margin-top: 1mm; }
 .letter-paper .lp-recip { margin-top: 5mm; }
 .letter-paper .lp-row { display: flex; gap: 4mm; margin-top: 3mm; }
 .letter-paper .lp-k { font-weight: 700; min-width: 25mm; flex: 0 0 auto; }
 .letter-paper .lp-v { flex: 1; }
 .letter-paper .lp-ph { color: #94a3b8; }
 .letter-paper .lp-para { margin: 5mm 0 0; text-indent: 15mm; white-space: pre-wrap; }
+/* [ปรับ 2026-11-30] คำลงท้ายแก้ไขได้ — ดูเหมือนข้อความบนกระดาษ · เส้นประบอกว่าแก้ได้ */
+.letter-paper .lp-closing {
+  display: block; width: 100%; margin: 6mm 0 0; padding: 0; resize: none; overflow: hidden; field-sizing: content;
+  font: inherit; color: inherit; line-height: inherit; text-indent: 15mm; background: transparent;
+  border: none; border-bottom: 1px dashed transparent; border-radius: 0; box-shadow: none;
+}
+.letter-paper .lp-closing:hover:not(:disabled) { border-bottom-color: #94a3b8; }
+.letter-paper .lp-closing:focus { outline: none; border-bottom-color: #2563eb; background: #f8fbff; }
 .letter-paper .lp-techs > div { display: flex; gap: 5mm; margin: 1mm 0 1mm 15mm; }
 .letter-paper .lp-techs span:first-child { min-width: 90mm; }
 .letter-paper .lp-wbox { margin-top: 5mm; border: 1px solid #d7e0ea; border-radius: 2mm; padding: 3mm 5mm; background: #f7fafd; }

@@ -12,7 +12,7 @@
 //   ความปลอดภัย: แท็บพิมพ์เปิดด้วย window.open('') = origin เดียวกับแอป (อ่าน session ของแอปได้)
 //   ⇒ ข้อความผู้ใช้ escape ทุกช่อง (รวม " ') · รูป (ลายเซ็น/โลโก้) รับเฉพาะ data URL รูป หรือ https ที่ไม่มีอักขระพิเศษ
 // =============================================================================
-import { safeSigImage, parseTechList, thaiDateFull, type ServiceLetter } from '../data/letters'
+import { safeSigImage, parseTechList, thaiDateFull, letterClosing, type ServiceLetter } from '../data/letters'
 import { bodyToHtml, resolveLetterImages } from '../data/letterRich'
 
 export interface LetterOrg {
@@ -101,7 +101,6 @@ const BASE_CSS = `
   .pf .banner{display:block;width:100%;height:8mm;object-fit:cover}
   .sheet>tbody>tr>td{padding:0 15mm}
   .norow{display:flex;justify-content:space-between;align-items:baseline;margin-top:4mm}
-  .ltype{font-size:12pt;letter-spacing:.5px;margin-top:1mm}
   .recip{margin-top:5mm}
   .frow{display:flex;gap:4mm;margin-top:3mm}
   .frow .k{font-weight:700;min-width:25mm;flex:0 0 auto}
@@ -135,7 +134,8 @@ function pageShell(lt: ServiceLetter, org: LetterOrg, inner: string, extraCss = 
     <tbody><tr><td>
       <div class="norow"><span class="no">No. ${esc(lt.letterNo)}</span><span class="dt">${esc(thaiDateFull(lt.letterDate))}</span></div>
       ${inner}
-      <div class="ack">จึงเรียนมาเพื่อโปรดทราบ</div>
+      <div class="ack">${escBr(letterClosing(lt))}</div><!-- [ปรับ 2026-11-30] คำลงท้ายแก้ไขได้ -->
+
       <div class="close">
         <div class="ty">ขอแสดงความนับถือ</div>
         ${sig ? `<img class="sig" src="${sig}" alt="">` : '<div class="sig-space"></div>'}<!-- ไม่มีลายเซ็นอิเล็กทรอนิกส์ = เว้นที่ให้เซ็นมือ (คำตอบผู้ใช้ข้อ 4) -->
@@ -193,15 +193,14 @@ function warrantyLetter(lt: ServiceLetter, org: LetterOrg, rich: string, jobNo?:
   .wdetail{margin-top:2mm;text-align:justify;border-top:1px dashed #cbd5e1;padding-top:2mm}`)
 }
 
-/** Official Letter — ภายนอกอ้างอิง Contract No. · ภายในอ้างอิง Job No. */
+/** Official Letter — ภายนอกอ้างอิง Contract No. · ภายในอ้างอิง Job No.
+ *  [ปรับ 2026-11-30] ไม่พิมพ์ป้ายชนิดหนังสือ (หนังสือภายนอก / ภายใน) — ชนิดยังใช้เลือกการอ้างอิงเหมือนเดิม */
 function officialLetter(lt: ServiceLetter, org: LetterOrg, rich: string, jobNo?: string): string {
   const internal = lt.letterType === 'INTERNAL'
-  const typeLabel = internal ? 'หนังสือภายใน / Internal Memo' : 'หนังสือภายนอก / Official Letter'
   const ref = internal
     ? (jobNo ? frow('อ้างอิง', `โครงการ Job No. ${esc(jobNo)}`) : '')
     : (lt.contractNo ? frow('อ้างอิง', `Contract No. ${esc(lt.contractNo)}`) : '')
-  return pageShell(lt, org, `<div class="ltype" style="color:${ACCENT.GENERAL}">${typeLabel}</div>
-      ${frow('เรื่อง', esc(lt.subject))}
+  return pageShell(lt, org, `${frow('เรื่อง', esc(lt.subject))}
       ${frow('เรียน', esc(lt.recipient) + (lt.recipientOrg ? ` (${esc(lt.recipientOrg)})` : ''))}
       ${ref}
       ${lt.reference ? frow('อ้างถึง', esc(lt.reference)) : ''}

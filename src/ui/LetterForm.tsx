@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../data/StoreContext'
 import {
   activeSigners, cleanLetterInput, contractNosOfJob, letterPrefixFor, parseTechList, safeSigImage, thaiDateFull,
+  LETTER_CLOSING_DEFAULT, CLOSING_MAX,
   type LetterCategory, type LetterInput, type ServiceLetter,
 } from '../data/letters'
 import { bodyToHtml, letterImagePaths, resolveLetterImages, imgStoragePath } from '../data/letterRich'
@@ -325,7 +326,6 @@ export function LetterFormModal({ initial = {}, editLetter, onClose, onSaved }: 
             <div className="lp-body">
               <div className="lp-norow"><span>No. {letterNoShown}</span><span>{thaiDateFull(f.letterDate || todayBkk())}</span></div>
               {cat === 'GENERAL' ? (<>
-                <div className="lp-ltype">{f.letterType === 'INTERNAL' ? 'หนังสือภายใน / Internal Memo' : 'หนังสือภายนอก / Official Letter'}</div>
                 <Row k="เรื่อง">{f.subject || <Ph>เรื่อง…</Ph>}</Row>
                 <Row k="เรียน">{f.recipient || <Ph>เรียน…</Ph>}{f.recipientOrg ? ` (${f.recipientOrg})` : ''}</Row>
                 {refRows.map(([k, v]) => <Row key={k} k={k}>{lines(v)}</Row>)}
@@ -357,7 +357,13 @@ export function LetterFormModal({ initial = {}, editLetter, onClose, onSaved }: 
                   {f.warrantyDetail && <div className="lp-wdetail">{lines(f.warrantyDetail)}</div>}
                 </div>
               )}
-              <p className="lp-para">จึงเรียนมาเพื่อโปรดทราบ</p>
+              {/* [ปรับ 2026-11-30] คำลงท้ายแก้ไขได้บนกระดาษ · ลบจนว่าง = กลับเป็นข้อความมาตรฐาน */}
+              <textarea className="lp-closing" aria-label="คำลงท้าย" disabled={saving} maxLength={CLOSING_MAX}
+                rows={Math.max(1, (f.closingText ?? LETTER_CLOSING_DEFAULT).split('\n').length)}
+                title={`คลิกเพื่อแก้คำลงท้าย · ลบจนว่าง = "${LETTER_CLOSING_DEFAULT}"`}
+                value={f.closingText ?? LETTER_CLOSING_DEFAULT}
+                onChange={e => set({ closingText: e.target.value })}
+                onBlur={() => { if (!String(f.closingText ?? '').trim()) set({ closingText: undefined }) }} />
               <div className="lp-close">
                 <div>ขอแสดงความนับถือ</div>
                 {sig ? <img className="lp-sig" src={sig} alt="ลายเซ็น" /> : <div className="lp-sig-space" />}

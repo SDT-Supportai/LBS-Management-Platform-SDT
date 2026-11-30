@@ -45,7 +45,8 @@ export interface ServiceLetter {
   jobId?: string                 // อ้างอิง Job ของ LBS (ServiceMS: ref_job เป็นข้อความ)
   contractNo?: string            // [0101] อ้างอิง Contract No. — ภายนอก / SM / Warranty (snapshot ณ วันออก)
   cc?: string
-  signerId?: string              // ผู้ลงนามจากรายชื่อที่ Manage ตั้ง
+  closingText?: string           // [ปรับ 2026-11-30] คำลงท้ายก่อน "ขอแสดงความนับถือ" · ว่าง = "จึงเรียนมาเพื่อโปรดทราบ" (letterClosing)
+  signerId?: string             // ผู้ลงนามจากรายชื่อที่ Manage ตั้ง
   signerName?: string            // snapshot ณ วันออก (แก้รายชื่อทีหลังไม่กระทบจดหมายเก่า)
   signerPosition?: string
   sigImage?: string              // ลายเซ็นอิเล็กทรอนิกส์ (data URL) · ว่าง = เว้นที่เซ็นมือ
@@ -144,7 +145,7 @@ export type LetterInput = Partial<Omit<ServiceLetter, 'id' | 'letterNo' | 'creat
 
 const TEXT_FIELDS = [
   'letterDate', 'recipient', 'recipientOrg', 'subject', 'reference', 'enclosure', 'body', 'body2', 'attention',
-  'site', 'techList', 'jobId', 'contractNo', 'cc', 'signerId',
+  'site', 'techList', 'jobId', 'contractNo', 'cc', 'closingText', 'signerId',
   'warrantyType', 'warrantyStart', 'warrantyEnd', 'warrantyDetail',
 ] as const
 const ONE_OF = {
@@ -156,6 +157,13 @@ const TEXT_MAX = 20_000
 // [Word 2026-11-26] เนื้อความเป็น HTML (ตาราง/รูปเป็น path สั้น ๆ) — sync 0103
 export const BODY_MAX = 1_000_000
 export const SEQ_MAX = 99_999
+// [ปรับ 2026-11-30] คำลงท้ายแก้ไขได้ — sync 0104 (closing_text ≤ 2,000)
+export const LETTER_CLOSING_DEFAULT = 'จึงเรียนมาเพื่อโปรดทราบ'
+export const CLOSING_MAX = 2_000
+/** คำลงท้ายที่จะพิมพ์ — ไม่กำหนด/ว่าง = ข้อความมาตรฐาน (จดหมายเก่าก่อน 0104 ไม่เปลี่ยน) */
+export function letterClosing(lt: Pick<ServiceLetter, 'closingText'>): string {
+  return String(lt.closingText ?? '').trim() || LETTER_CLOSING_DEFAULT
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** YYYY-MM-DD ที่เป็นวันจริงในปฏิทิน (กัน 2026-02-30 / 2026-13-45) */
@@ -172,6 +180,8 @@ export function cleanLetterInput(input: LetterInput): { ok: true; value: CleanLe
   const src = input as Record<string, unknown>
   const out: Record<string, unknown> = {}
   // เนื้อความยาวเกิน = แจ้ง (ไม่ตัดเงียบ ๆ — ตัด HTML กลางแท็กแล้วเนื้อหาท้ายหาย)
+  if (String(src.closingText ?? '').trim().length > CLOSING_MAX)
+    return { ok: false, error: `คำลงท้ายยาวเกินไป (ไม่เกิน ${CLOSING_MAX.toLocaleString()} ตัวอักษร)` }
   if (String(src.body ?? '').length > BODY_MAX) return { ok: false, error: 'เนื้อความยาวเกินไป — แบ่งเป็นหลายฉบับ หรือลดขนาดตาราง/ข้อความ' }
   for (const k of TEXT_FIELDS) {
     const v = src[k]

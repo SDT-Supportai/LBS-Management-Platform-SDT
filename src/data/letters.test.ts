@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest'
 import {
   LETTER_PREFIX, nextLetterNo, jobLetterCode, thaiDateFull, safeSigImage, cleanLetterInput, parseTechList,
   canLetter, createLetterDemo, deleteLetterDemo, upsertSignerDemo, activeSigners, warrantyLetterPrefill, contractNosOfJob,
-  updateLetterDemo,
+  updateLetterDemo, letterClosing, LETTER_CLOSING_DEFAULT,
   type ServiceLetter, type LetterSigner,
 } from './letters'
 import type { Job, JobWarranty, User } from '../types'
@@ -306,5 +306,28 @@ describe('[Word 2026-11-26] แก้ไขจดหมายที่ออก�
     expect(() => updateLetterDemo(r.letters, user('service'), r.letter.id, { ...base, jobId: JOB2 }, now, SIGNERS)).toThrow(/Job/)
     expect(() => updateLetterDemo(r.letters, user('sales'), r.letter.id, base, now, SIGNERS)).toThrow(/สิทธิ์/)
     expect(() => updateLetterDemo(r.letters, user('service'), 'nope', base, now, SIGNERS)).toThrow(/ไม่พบ/)
+  })
+})
+
+describe('[ปรับ 2026-11-30] คำลงท้าย (closingText) แก้ไขได้', () => {
+  it('letterClosing: ว่าง / ไม่มี = "จึงเรียนมาเพื่อโปรดทราบ" · มี = ข้อความนั้น (ตัดช่องว่างหัวท้าย)', () => {
+    expect(LETTER_CLOSING_DEFAULT).toBe('จึงเรียนมาเพื่อโปรดทราบ')
+    expect(letterClosing({})).toBe(LETTER_CLOSING_DEFAULT)
+    expect(letterClosing({ closingText: '  ' })).toBe(LETTER_CLOSING_DEFAULT)
+    expect(letterClosing({ closingText: ' จึงเรียนมาเพื่อโปรดพิจารณา ' })).toBe('จึงเรียนมาเพื่อโปรดพิจารณา')
+  })
+  it('cleanLetterInput เก็บ closingText · ยาวเกิน 2,000 = error ไทย', () => {
+    const r = cleanLetterInput({ ...base, closingText: 'จึงเรียนมาเพื่อโปรดพิจารณา' })
+    expect(r.ok && r.value.closingText).toBe('จึงเรียนมาเพื่อโปรดพิจารณา')
+    const bad = cleanLetterInput({ ...base, closingText: 'ก'.repeat(2001) })
+    expect(bad.ok).toBe(false)
+    if (!bad.ok) expect(bad.error).toMatch(/คำลงท้าย/)
+  })
+  it('ออก + แก้ (เดโม) เก็บคำลงท้าย · แก้ให้ว่าง = กลับเป็นค่าเดิม', () => {
+    const r = mk([], user('service'), { ...base, closingText: 'จึงเรียนมาเพื่อโปรดพิจารณา' })
+    expect(r.letter.closingText).toBe('จึงเรียนมาเพื่อโปรดพิจารณา')
+    const u = updateLetterDemo(r.letters, user('service'), r.letter.id, { ...base, closingText: '' }, now, SIGNERS)
+    expect(u.letter.closingText).toBeUndefined()
+    expect(letterClosing(u.letter)).toBe(LETTER_CLOSING_DEFAULT)
   })
 })

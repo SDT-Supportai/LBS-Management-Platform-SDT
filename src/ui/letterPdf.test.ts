@@ -12,14 +12,19 @@ const lt = (o: Partial<ServiceLetter> = {}): ServiceLetter => ({
 })
 
 describe('buildLetterHtml — เลือกแม่แบบตามประเภท', () => {
-  it('GENERAL: หัวกระดาษ + เลขที่ + วันที่เดือนชื่อเต็ม พ.ศ. ([Flow 2026-11-25]) + ป้ายหนังสือภายนอก/ภายใน', () => {
+  it('GENERAL: หัวกระดาษ + เลขที่ + วันที่เดือนชื่อเต็ม พ.ศ. ([Flow 2026-11-25])', () => {
     const h = buildLetterHtml(lt())
     expect(h).toContain('PSP-LBS-2026-016')
     expect(h).toContain('25 พฤศจิกายน 2569')
     expect(h).not.toContain('25-11-2026')
-    expect(h).toContain('หนังสือภายนอก')
-    expect(buildLetterHtml(lt({ letterType: 'INTERNAL' }))).toContain('หนังสือภายใน')
     expect(h).toContain(LETTER_ORG_DEFAULT.name)
+  })
+  it('[ปรับ 2026-11-30] ไม่พิมพ์ป้ายชนิดหนังสือ (หนังสือภายนอก / ภายใน) ลงจดหมาย', () => {
+    for (const letterType of ['EXTERNAL', 'INTERNAL'] as const) {
+      const h = buildLetterHtml(lt({ letterType }))
+      expect(h).not.toMatch(/หนังสือภายนอก|หนังสือภายใน|Official Letter|Internal Memo/)
+      expect(h).not.toContain('class="ltype"')
+    }
   })
   it('SM: รายชื่อเจ้าหน้าที่เป็นลำดับ + เบอร์ · วันที่เดือนชื่อเต็ม · ผู้รับขึ้นบรรทัดใหม่', () => {
     const h = buildLetterHtml(lt({ category: 'SM', recipient: 'กฟภ.\nฝ่ายปฏิบัติการ', techList: 'สมชาย | 081\nสมศรี' }))
@@ -171,5 +176,24 @@ describe('[Word 2026-11-26] เนื้อความ HTML ในเอกส�
     const h = buildLetterHtml(lt())
     expect(h).toMatch(/\.rich table\{[^}]*border-collapse:collapse/)
     expect(h).toMatch(/\.rich img\{[^}]*max-width:100%/)
+  })
+})
+
+describe('[ปรับ 2026-11-30] คำลงท้าย "จึงเรียนมาเพื่อโปรดทราบ" แก้ไขได้', () => {
+  it('ไม่กำหนด / ว่าง = ข้อความเดิม (จดหมายเก่าไม่เปลี่ยน)', () => {
+    expect(buildLetterHtml(lt())).toContain('<div class="ack">จึงเรียนมาเพื่อโปรดทราบ</div>')
+    expect(buildLetterHtml(lt({ closingText: '   ' }))).toContain('<div class="ack">จึงเรียนมาเพื่อโปรดทราบ</div>')
+  })
+  it('กำหนดเอง = ใช้ข้อความนั้นทั้ง 3 แบบ', () => {
+    for (const category of ['GENERAL', 'SM', 'WARRANTY'] as const) {
+      const h = buildLetterHtml(lt({ category, closingText: 'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ' }))
+      expect(h).toContain('<div class="ack">จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ</div>')
+      expect(h).not.toContain('จึงเรียนมาเพื่อโปรดทราบ')
+    }
+  })
+  it('หลายบรรทัด = <br> · 🔴 escape (แท็บพิมพ์เป็น origin เดียวกับแอป)', () => {
+    const h = buildLetterHtml(lt({ closingText: 'บรรทัด 1\nบรรทัด 2 <img src=x onerror=alert(1)>' }))
+    expect(h).toContain('บรรทัด 1<br>บรรทัด 2 &lt;img src=x onerror=alert(1)&gt;')
+    expect(h).not.toContain('<img src=x')
   })
 })
