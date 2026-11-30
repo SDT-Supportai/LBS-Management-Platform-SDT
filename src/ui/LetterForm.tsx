@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../data/StoreContext'
 import {
-  activeSigners, cleanLetterInput, contractNosOfJob, letterPrefixFor, parseTechList, safeSigImage, thaiDateFull,
+  activeSigners, cleanLetterInput, letterContractNo, letterPrefixFor, parseTechList, safeSigImage, thaiDateFull,
   LETTER_CLOSING_DEFAULT, CLOSING_MAX,
   type LetterCategory, type LetterInput, type ServiceLetter,
 } from '../data/letters'
@@ -123,11 +123,10 @@ export function LetterFormModal({ initial = {}, editLetter, onClose, onSaved }: 
     ? [...signers, ...db.letterSigners.filter(s => s.id === editLetter.signerId)] : signers
   const jobs = [...db.jobs].sort((a, b) => b.jobNo.localeCompare(a.jobNo))
   const cat = (f.category ?? 'GENERAL') as LetterCategory
-  const contractOptions = [...new Set(db.lbsUnits.map(u => u.contractNo?.trim()).filter((c): c is string => !!c))].sort()
   const selectedJob = db.jobs.find(j => j.id === f.jobId)
-  const pickJob = (jobId: string | undefined) =>
-    setF(prev => ({ ...prev, jobId,
-      contractNo: cat === 'GENERAL' && prev.letterType === 'INTERNAL' ? undefined : contractNosOfJob(db.lbsUnits, jobId) || undefined }))
+  // [ปรับ 2026-11-30] Contract No. อ้างอิงจากการเลือก Job เลย (เครื่อง LBS ใน Job) — ไม่พิมพ์เอง · ตามประเภท/ชนิดหนังสือทันที
+  const contractNo = letterContractNo(db.lbsUnits, f.jobId, cat, f.letterType ?? 'EXTERNAL')
+  const pickJob = (jobId: string | undefined) => set({ jobId })
 
   // nnn: ค่าเริ่ม = เลขถัดไปจากระบบ (LIVE ขอจาก server เพราะนับฉบับที่ลบแล้ว) · ผู้ใช้แก้ได้ตอนออกเท่านั้น
   const [seqSuggest, setSeqSuggest] = useState('')
@@ -150,7 +149,7 @@ export function LetterFormModal({ initial = {}, editLetter, onClose, onSaved }: 
   // ---------- ตรวจ + บันทึก ----------
   const input = (): LetterInput => {
     const { sigMode, ...rest } = f
-    return { ...rest, sigImage: sigMode === 'esign' ? f.sigImage : undefined, seqNo }
+    return { ...rest, contractNo, sigImage: sigMode === 'esign' ? f.sigImage : undefined, seqNo }
   }
   const check = cleanLetterInput(input())
   const missing = !check.ok ? check.error
@@ -206,8 +205,8 @@ export function LetterFormModal({ initial = {}, editLetter, onClose, onSaved }: 
   const refRows = cat === 'GENERAL'
     ? (f.letterType === 'INTERNAL'
       ? (selectedJob ? [['อ้างอิง', `โครงการ Job No. ${selectedJob.jobNo}`]] : [])
-      : (f.contractNo ? [['อ้างอิง', `Contract No. ${f.contractNo}`]] : []))
-    : (f.contractNo || selectedJob ? [['อ้างอิง', `1. Contract No. ${f.contractNo || '-'}\n2. โครงการ Job No. ${selectedJob?.jobNo ?? '-'}`]] : [])
+      : (contractNo ? [['อ้างอิง', `Contract No. ${contractNo}`]] : []))
+    : (contractNo || selectedJob ? [['อ้างอิง', `1. Contract No. ${contractNo || '-'}\n2. โครงการ Job No. ${selectedJob?.jobNo ?? '-'}`]] : [])
   const paperCss = useMemo(() => LETTER_RICH_CSS.replace(/\.rich/g, '.letter-paper .rich'), [])
 
   return (
@@ -255,18 +254,16 @@ export function LetterFormModal({ initial = {}, editLetter, onClose, onSaved }: 
             {cat === 'GENERAL' && (
               <label className="field"><span>ชนิดหนังสือ</span>
                 <select value={f.letterType ?? 'EXTERNAL'} disabled={saving}
-                  onChange={e => set(e.target.value === 'INTERNAL'
-                    ? { letterType: 'INTERNAL', contractNo: undefined }
-                    : { letterType: 'EXTERNAL', contractNo: f.contractNo || contractNosOfJob(db.lbsUnits, f.jobId) || undefined })}>
+                  onChange={e => set({ letterType: e.target.value === 'INTERNAL' ? 'INTERNAL' : 'EXTERNAL' })}>
                   <option value="EXTERNAL">หนังสือภายนอก / Official Letter</option>
                   <option value="INTERNAL">หนังสือภายใน / Internal Memo</option>
                 </select>
               </label>
             )}
             {(cat !== 'GENERAL' || f.letterType !== 'INTERNAL') && (
-              <label className="field"><span>อ้างอิง Contract No.</span>
-                <input list="letter-contract-nos" {...txt('contractNo')} placeholder="CT-2026-…" />
-                <datalist id="letter-contract-nos">{contractOptions.map(c => <option key={c} value={c} />)}</datalist>
+              <label className="field"><span>อ้างอิง Contract No. (จาก Job)</span>
+                <input readOnly className="readonly" value={contractNo ?? ''} title="ดึงจากเลขสัญญาของเครื่อง LBS ใน Job ที่เลือก"
+                  placeholder={!f.jobId ? 'เลือก Job ก่อน' : 'Job นี้ยังไม่มี Contract No. (กรอกที่เครื่อง LBS)'} />
               </label>
             )}
             {cat === 'GENERAL' ? (<>

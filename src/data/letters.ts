@@ -367,6 +367,16 @@ export function contractNosOfJob(units: UnitRef[], jobId?: string): string {
     .sort().join(', ')
 }
 
+/**
+ * [ปรับ 2026-11-30] Contract No. ของจดหมาย = จากการเลือก Job เลย (ไม่พิมพ์เอง) — เครื่อง LBS ใน Job ที่มีเลขสัญญา
+ *   Official ภายใน = ไม่อ้าง Contract (อ้าง Job No. แทน) · ไม่มี Job / ไม่มีเลขสัญญา = ว่าง
+ */
+export function letterContractNo(units: UnitRef[], jobId: string | undefined,
+  category: LetterCategory, letterType: LetterType): string | undefined {
+  if (category === 'GENERAL' && letterType === 'INTERNAL') return undefined
+  return contractNosOfJob(units, jobId) || undefined
+}
+
 export function warrantyLetterPrefill(job: Job, warranties: JobWarranty[],
   units: UnitRef[] = []): LetterInput {
   const ws = warranties.filter(w => w.jobId === job.id)
