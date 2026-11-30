@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest'
 import {
   LETTER_PREFIX, nextLetterNo, jobLetterCode, thaiDateFull, safeSigImage, cleanLetterInput, parseTechList,
   canLetter, createLetterDemo, deleteLetterDemo, upsertSignerDemo, activeSigners, warrantyLetterPrefill, contractNosOfJob,
-  updateLetterDemo, letterClosing, LETTER_CLOSING_DEFAULT, letterContractNo,
+  updateLetterDemo, letterClosing, LETTER_CLOSING_DEFAULT,
   type ServiceLetter, type LetterSigner,
 } from './letters'
 import type { Job, JobWarranty, User } from '../types'
@@ -329,21 +329,5 @@ describe('[ปรับ 2026-11-30] คำลงท้าย (closingText) แ�
     const u = updateLetterDemo(r.letters, user('service'), r.letter.id, { ...base, closingText: '' }, now, SIGNERS)
     expect(u.letter.closingText).toBeUndefined()
     expect(letterClosing(u.letter)).toBe(LETTER_CLOSING_DEFAULT)
-  })
-})
-
-describe('[ปรับ 2026-11-30] อ้างอิง Contract No. จากการเลือก Job เลย (ไม่พิมพ์เอง)', () => {
-  const units = [
-    { jobId: 'j1', contractNo: 'CT-B' }, { jobId: 'j1', contractNo: 'CT-A' }, { jobId: 'j2', contractNo: 'CT-Z' }, { jobId: 'j3' },
-  ]
-  it('Official ภายนอก / SM / Warranty = Contract No. ของเครื่องใน Job ที่เลือก', () => {
-    expect(letterContractNo(units, 'j1', 'GENERAL', 'EXTERNAL')).toBe('CT-A, CT-B')
-    expect(letterContractNo(units, 'j2', 'SM', 'EXTERNAL')).toBe('CT-Z')
-    expect(letterContractNo(units, 'j2', 'WARRANTY', 'INTERNAL')).toBe('CT-Z')   // ชนิดหนังสือมีผลเฉพาะ Official
-  })
-  it('Official ภายใน = ไม่อ้าง Contract (อ้าง Job No. แทน) · ยังไม่เลือก Job / Job ไม่มีเลขสัญญา = ว่าง', () => {
-    expect(letterContractNo(units, 'j1', 'GENERAL', 'INTERNAL')).toBeUndefined()
-    expect(letterContractNo(units, undefined, 'SM', 'EXTERNAL')).toBeUndefined()
-    expect(letterContractNo(units, 'j3', 'SM', 'EXTERNAL')).toBeUndefined()
   })
 })

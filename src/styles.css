@@ -1421,8 +1421,6 @@ a.kpi-tile:hover { background: #fff; }
 .letter-meta { margin-bottom: 0; }
 .letter-meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
 .letter-meta-grid .span-2 { grid-column: span 2; }
-/* [ปรับ 2026-11-30] Contract No. ดึงจาก Job — อ่านอย่างเดียว */
-.letter-meta-grid input.readonly { background: var(--surface-2, #f1f5f9); color: inherit; cursor: default; }
 @media (max-width: 900px) { .letter-meta-grid { grid-template-columns: 1fr; } .letter-meta-grid .span-2 { grid-column: auto; } }
 .letter-no-input { display: flex; align-items: center; gap: 4px; }
 .letter-no-input > span { white-space: nowrap; font-size: 13px; }
